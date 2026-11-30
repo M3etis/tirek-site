@@ -181,6 +181,14 @@
   --nav-hover: rgba(255, 255, 255, 0.12);
   --nav-active-bg: var(--c-paper-2);
   --nav-active-fg: var(--c-ink);
+  /* над тёмной панелью и небом башни тёмно-оранжевое кольцо теряется */
+  --focus-ring: #fff;
+}
+
+/* В финале у крюка своя крупная кнопка заявки: кнопку шапки прячем, чтобы не было двух рядом */
+.header__cta--hidden {
+  visibility: hidden;
+  opacity: 0;
 }
 
 /* Логотип на той же стеклянной подложке, что и навигация: без неё он теряется в тумане, на жёлтом и в интерьере */
@@ -237,6 +245,13 @@
   background: var(--nav-hover);
 }
 
+/* планшет в альбомной ориентации шире 900px получает полную навигацию: пальцу нужно 44px */
+@media (pointer: coarse) {
+  .nav__link {
+    min-height: 44px;
+  }
+}
+
 .nav__link--active,
 .nav__link--active:hover {
   background: var(--nav-active-bg);
@@ -246,6 +261,9 @@
 .header__cta {
   pointer-events: auto;
   justify-self: end;
+  transition:
+    opacity 0.3s,
+    visibility 0.3s;
 }
 
 .header__burger {
@@ -486,6 +504,12 @@
 
 .field__input:hover {
   border-color: var(--c-ink-2);
+}
+
+/* системный серый плейсхолдер на светлом стекле давал ~4.3:1 */
+.field__input::placeholder {
+  color: var(--c-ink-3);
+  opacity: 1;
 }
 
 /* Кольцо фокуса ложится поверх своей рамки: без зазора и без серой линии внутри */
