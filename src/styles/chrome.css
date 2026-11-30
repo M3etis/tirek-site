@@ -4,10 +4,11 @@
   align-items: center;
   gap: 0.04em;
   font-family: var(--f-wide);
-  font-weight: 700;
-  font-size: 17px;
-  line-height: 1;
-  letter-spacing: 0.02em;
+  /* 700 не подключён, браузер и так рисовал 800 */
+  font-weight: 800;
+  font-size: var(--fs-mark);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-caps);
   color: currentColor;
 }
 
@@ -22,7 +23,7 @@
 }
 
 .mark--large {
-  font-size: clamp(22px, 2.4vw, 34px);
+  font-size: var(--fs-mark-l);
 }
 
 .wordmark {
@@ -30,8 +31,8 @@
   align-items: center;
   font-family: var(--f-wide);
   font-weight: 800;
-  font-size: clamp(44px, 7vw, 92px);
-  line-height: 1;
+  font-size: var(--fs-wordmark);
+  line-height: var(--lh-tight);
   letter-spacing: 0.01em;
 }
 
@@ -57,8 +58,7 @@
   right: var(--gutter);
   display: flex;
   gap: 28px;
-  font-family: var(--f-mono);
-  font-size: 12px;
+  font-size: var(--fs-caption);
   color: var(--c-text-dark-2);
 }
 
@@ -100,9 +100,9 @@
 
 .preloader__sub {
   font-family: var(--f-wide);
-  font-size: clamp(10px, 1.1vw, 14px);
+  font-size: var(--fs-lockup-s);
   font-weight: 500;
-  letter-spacing: 0.36em;
+  letter-spacing: var(--ls-brand);
   text-transform: uppercase;
   color: var(--c-text-dark-2);
 }
@@ -115,8 +115,8 @@
   align-items: flex-start;
   font-family: var(--f-display);
   font-weight: 900;
-  font-size: clamp(88px, 15vw, 240px);
-  line-height: 0.8;
+  font-size: var(--fs-num-xl);
+  line-height: var(--lh-digits);
   font-variant-numeric: tabular-nums;
 }
 
@@ -225,7 +225,7 @@
   min-height: 36px;
   padding: 0 14px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: var(--fs-small);
   font-weight: 500;
   text-decoration: none;
   transition:
@@ -321,8 +321,8 @@
   padding: 6px 0;
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: clamp(44px, 12vw, 72px);
-  line-height: 1;
+  font-size: var(--fs-display-menu);
+  line-height: var(--lh-tight);
   text-transform: uppercase;
   text-decoration: none;
 }
@@ -406,8 +406,8 @@
 .modal__title {
   font-family: var(--f-display);
   font-weight: 800;
-  font-size: 38px;
-  line-height: 0.95;
+  font-size: var(--fs-dialog);
+  line-height: var(--lh-display);
   text-transform: uppercase;
 }
 
@@ -437,7 +437,7 @@
 
 .modal__status {
   min-height: 1.5em;
-  font-size: 14px;
+  font-size: var(--fs-ui);
   font-weight: 600;
 }
 
@@ -454,7 +454,7 @@
   left: var(--gutter);
   right: var(--gutter);
   top: 45%;
-  font-size: 16px;
+  font-size: var(--fs-body);
   text-align: center;
   color: var(--c-text-dark);
 }
@@ -470,7 +470,7 @@
 
 .field__label {
   padding: 0;
-  font-size: 13px;
+  font-size: var(--fs-small);
   font-weight: 600;
 }
 
@@ -501,7 +501,7 @@
 
 .field__error {
   display: none;
-  font-size: 13px;
+  font-size: var(--fs-small);
   color: var(--c-danger);
 }
 
@@ -543,7 +543,7 @@
   border-radius: var(--radius-s);
   background: var(--choice-bg);
   color: var(--choice-fg);
-  font-size: 14px;
+  font-size: var(--fs-ui);
   transition:
     background-color 0.2s,
     border-color 0.2s;
