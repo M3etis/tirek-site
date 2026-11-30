@@ -31,9 +31,11 @@ import {
   ctaTpl,
   formTpl,
 } from './templates.js';
-import { initStory } from './story.js';
-import { initSections } from './sections.js';
 import { initChrome } from './chrome.js';
+
+// three.js и сцены идут отдельным чанком: точка входа с прелоадером меньше и рисуется раньше,
+// а чанк качается параллельно со шрифтами, пока крутится прелоадер
+const scenesChunk = Promise.all([import('./story.js'), import('./sections.js')]);
 
 gsap.registerPlugin(ScrollTrigger);
 // Скрытие адресной строки на телефоне меняет высоту: не пересчитываем пины посреди скролла
@@ -122,6 +124,7 @@ async function boot() {
   gsap.ticker.lagSmoothing(0);
   window.scrollTo(0, 0);
 
+  const [{ initStory }, { initSections }] = await scenesChunk;
   setLoad(0.55);
   await nextFrame();
   let chrome = null;
