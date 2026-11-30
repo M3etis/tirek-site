@@ -11,6 +11,7 @@ export function initChrome({ lenis, story }) {
   const burger = $('[data-burger]');
   const menu = $('[data-menu]');
   const modal = $('[data-modal]');
+  const headerCta = $('.header__cta', header);
 
   /* ---------- Тема шапки и активный пункт ---------- */
   let storyDark = false;
@@ -46,6 +47,7 @@ export function initChrome({ lenis, story }) {
       storyDark = (p >= P.doors[0] + 0.3 && p < P.sceneCity) || (p >= P.sceneCity && p < P.sceneInterior);
       apply();
       setActive(p < P.track[0] - 0.4 ? 'top' : p < P.sceneCity ? 'about' : 'project');
+      headerCta.classList.remove('header__cta--hidden');
       return;
     }
     if (storyDark) {
@@ -53,12 +55,16 @@ export function initChrome({ lenis, story }) {
       apply();
     }
     const mid = window.innerHeight / 2;
-    if (window.scrollY < story.trigger.start + 10) return setActive('top');
+    if (window.scrollY < story.trigger.start + 10) {
+      headerCta.classList.remove('header__cta--hidden');
+      return setActive('top');
+    }
     const hit = groups.find(([, el]) => {
       const r = el.getBoundingClientRect();
       return r.top <= mid && r.bottom >= mid;
     });
     setActive(hit ? hit[0] : null);
+    headerCta.classList.toggle('header__cta--hidden', hit?.[0] === 'contact');
   }
   lenis.on('scroll', onScroll);
 
@@ -114,8 +120,7 @@ export function initChrome({ lenis, story }) {
   /* ---------- Мобильное меню ---------- */
   // Пока меню открыто, контент под ним недоступен с клавиатуры: Tab ходит по шапке и меню
   const behindMenu = [$('main'), $('[data-cta]')];
-  // у меню своя крупная кнопка заявки: кнопку шапки на это время прячем, чтобы не было двух одинаковых
-  const headerCta = $('.header__cta', header);
+  // у меню своя крупная кнопка заявки: кнопку шапки (headerCta) на это время прячем, чтобы не было двух одинаковых
   function openMenu() {
     menu.hidden = false;
     headerCta.hidden = true;
@@ -152,6 +157,8 @@ export function initChrome({ lenis, story }) {
   const submit = $('[data-form-submit]');
   const phone = $('[data-phone]');
   let opener = null;
+  // заявка ушла: кнопка отправки работает как «Закрыть»
+  let sent = false;
 
   $$('[data-open-form]').forEach((b) =>
     b.addEventListener('click', () => {
@@ -207,13 +214,33 @@ export function initChrome({ lenis, story }) {
     else input.removeAttribute('aria-describedby');
   }
 
-  function resetForm() {
+  function clearStatus() {
     status.textContent = '';
     status.className = 'modal__status';
+  }
+
+  function resetForm() {
+    clearStatus();
+    sent = false;
     submit.disabled = false;
     submit.textContent = FORM.submit;
     $$('input[required]', formEl).forEach((i) => markField(i, true));
   }
+
+  // Исправленное поле сразу снимает ошибку, а не ждёт следующей отправки; общая ошибка уходит вместе с последней.
+  // После отправки новый ввод возвращает форму к новой заявке.
+  formEl.addEventListener('input', (e) => {
+    const input = e.target;
+    if (input.getAttribute('aria-invalid') === 'true' && input.checkValidity()) {
+      markField(input, true);
+      if (!$('[aria-invalid="true"]', formEl)) clearStatus();
+    }
+    if (sent) {
+      sent = false;
+      clearStatus();
+      submit.textContent = FORM.submit;
+    }
+  });
 
   function validate() {
     phone.dispatchEvent(new Event('input'));
@@ -229,6 +256,7 @@ export function initChrome({ lenis, story }) {
 
   formEl.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (sent) return modal.close();
     if (!validate()) {
       status.textContent = FORM.error;
       status.className = 'modal__status modal__status--error';
@@ -241,9 +269,13 @@ export function initChrome({ lenis, story }) {
     setTimeout(() => {
       status.textContent = FORM.success;
       status.className = 'modal__status modal__status--ok';
-      submit.textContent = 'Готово';
       formEl.reset();
       $$('[data-choice]', formEl).forEach((l, i) => l.classList.toggle('choices__item--checked', i === 0));
+      // Вместо выключенной «Готово» понятный следующий шаг. Фокус, потерянный на выключенной кнопке, возвращаем на неё
+      sent = true;
+      submit.disabled = false;
+      submit.textContent = 'Закрыть';
+      submit.focus();
     }, 900);
   });
 

@@ -101,6 +101,8 @@
 .lifting__stat {
   display: flex;
   flex-direction: column-reverse;
+  /* в column-reverse flex-end — это верх: цифры в ряд по одной линии, двухстрочная подпись свисает вниз */
+  justify-content: flex-end;
   gap: 2px;
 }
 
@@ -580,6 +582,8 @@
   overflow: hidden;
   background: var(--c-yellow);
   color: var(--c-ink);
+  /* оранжевое кольцо фокуса на жёлтом не видно */
+  --focus-ring: var(--c-ink);
 }
 
 .cta__edge {
@@ -613,7 +617,8 @@
 }
 
 .cta__line--light {
-  color: var(--c-paper-2);
+  /* тёмный янтарь на жёлтом, как в фото-версии: контраст ~5:1 вместо 1,7:1 у светлого */
+  color: #5c3b06;
 }
 
 .cta__rig {
@@ -805,8 +810,9 @@
     margin-top: calc(-1 * (var(--header-h) + 4vh + 22px));
   }
 
+  /* заголовок ниже крюка с кнопкой, без наложения (как в фото-версии) */
   .cta__title {
-    margin-top: -10vh;
+    margin-top: 28px;
   }
 
   .cta__meta {
