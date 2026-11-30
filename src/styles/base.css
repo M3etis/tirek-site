@@ -65,6 +65,9 @@
   --fs-num-m: clamp(48px, 6vw, 104px);
   --fs-num-s: clamp(40px, 4.4vw, 72px);
   --fs-num-xs: clamp(26px, 2.6vw, 40px);
+  /* счётчик недель в карточке интерьера: ширина карточки фиксирована, поэтому без vw */
+  --fs-num-card: 54px;
+  --fs-num-card-s: 34px;
   /* Знак и его локап: размер задаёт и ширину знака, поэтому в px */
   --fs-mark: 17px;
   --fs-mark-l: clamp(22px, 2.4vw, 34px);

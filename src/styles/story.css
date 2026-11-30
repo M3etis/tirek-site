@@ -661,7 +661,7 @@
 
 .fitout__digits {
   font-weight: 300;
-  font-size: var(--fs-num-s);
+  font-size: var(--fs-num-card);
   line-height: var(--lh-display);
   letter-spacing: var(--ls-digits);
   font-variant-numeric: tabular-nums;
@@ -888,7 +888,7 @@
   }
 
   .fitout__digits {
-    font-size: calc(var(--fs-num-s) * 0.85);
+    font-size: var(--fs-num-card-s);
   }
 
   .fitout__stages {
