@@ -554,7 +554,8 @@
   display: flex;
   flex-direction: column;
   gap: 18px;
-  width: min(38vw, 520px);
+  /* колонка не уже 38vw, но растёт под самую длинную строку заголовка: «конструкций» иначе вылезает за поле и режется краем экрана */
+  min-width: min(38vw, 520px);
 }
 
 .steel__title {
@@ -783,26 +784,49 @@
     transform: none;
   }
 
+  /* Снимок стоит от низа экрана, абзац от верха: на 375×667 и 768×1024 фото ложилось на текст.
+     Высота рамки ограничена тем, что остаётся под абзацем, лишнее фото обрезается, а не сжимается */
+  .concrete__frame {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    max-height: calc(72vh - var(--header-h) - clamp(140px, 20.5vw, 350px) - 124px);
+  }
+
+  .concrete__img {
+    height: 100%;
+  }
+
   .concrete__specs {
     left: var(--gutter);
     min-width: 0;
   }
 
-  /* чертёж крана ниже шапки, подпись сечения сразу под ним, а не поверх таблицы */
-  .steel__drawing {
-    top: calc(var(--header-h) + 16px);
-    width: calc(100vw - var(--gutter) * 2);
-    height: 42%;
+  /* Колонка: чертёж крана забирает высоту, которая осталась после текста, подпись сечения сразу под ним.
+     Раньше чертёж и подпись стояли в vh, а текст снизу: на 375×812 подпись ложилась на заголовок */
+  .steel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: calc(var(--header-h) + 16px) var(--gutter) 30px;
   }
 
-  .steel__drawing-cap {
-    top: calc(var(--header-h) + 24px + 42vh);
-    bottom: auto;
+  .steel__drawing {
+    position: relative;
+    top: auto;
+    left: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    width: auto;
+    height: auto;
+  }
+
+  .steel__drawing-cap,
+  .steel__copy {
+    position: static;
   }
 
   .steel__copy {
-    left: var(--gutter);
-    width: auto;
+    min-width: 0;
   }
 
   .cta__inner {
@@ -834,6 +858,12 @@
   .concrete__text,
   .steel__text {
     font-size: var(--fs-ui);
+  }
+
+  /* две ровные колонки, как у статистики автопарка: во flex-wrap второй ряд съезжал по ширине подписей */
+  .lifting__stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .timeline {
