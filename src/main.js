@@ -31,11 +31,9 @@ import {
   ctaTpl,
   formTpl,
 } from './templates.js';
+import { initStory } from './story.js';
+import { initSections } from './sections.js';
 import { initChrome } from './chrome.js';
-
-// three.js и сцены идут отдельным чанком: точка входа с прелоадером меньше и рисуется раньше,
-// а чанк качается параллельно со шрифтами, пока крутится прелоадер
-const scenesChunk = Promise.all([import('./story.js'), import('./sections.js')]);
 
 gsap.registerPlugin(ScrollTrigger);
 // Скрытие адресной строки на телефоне меняет высоту: не пересчитываем пины посреди скролла
@@ -124,14 +122,13 @@ async function boot() {
   gsap.ticker.lagSmoothing(0);
   window.scrollTo(0, 0);
 
-  const [{ initStory }, { initSections }] = await scenesChunk;
   setLoad(0.55);
   await nextFrame();
   let chrome = null;
   if (import.meta.env.DEV && location.search.includes('fail3d')) throw new Error('Проверка состояния ошибки 3D');
   const story = await initStory({ reduced, onProgress: (p) => chrome && chrome.onStory(p) });
   setLoad(0.7);
-  // Раскрытие ждёт только шейдеры первого кадра; город, интерьер и мини-сцены догружаются после него
+  // Первый фотокадр башни нужен до раскрытия: он же виден в проёме контейнера
   await Promise.race([story.ready, new Promise((r) => setTimeout(r, 8000))]);
   setLoad(0.85);
   await nextFrame();
@@ -144,7 +141,7 @@ async function boot() {
     const check = () => (loader.v >= 0.999 ? r() : setTimeout(check, 30));
     check();
   });
-  revealSite(lenis, () => sections.warm().catch((err) => console.error(err)));
+  revealSite(lenis, story);
   if (import.meta.env.DEV) window.__tirek = { lenis, story, ScrollTrigger };
 
   // На телефонах скрытие адресной строки шлёт resize посреди скролла: пересчитываем только при смене ширины
@@ -163,20 +160,18 @@ async function boot() {
   return { lenis, story, sections };
 }
 
-function revealSite(lenis, onRevealed) {
-  // Метка для замеров: момент, когда прелоадер начинает уходить
+function revealSite(lenis, story) {
+  // метка для замеров: момент, когда прелоадер начинает уходить
   performance.mark('tirek:reveal');
   const pre = $('[data-preloader]');
   $('[data-preloader-status]').textContent = 'Загружено';
-  // Сцена истории видна с началом раскрытия, до этого она скрыта под прелоадером (story__stage--boot)
+  // сцена истории видна с началом раскрытия (до этого она скрыта под прелоадером, см. story__stage--boot)
   $('[data-stage]').classList.remove('story__stage--boot');
   const tl = gsap.timeline({
     onComplete: () => {
       pre.remove();
       document.body.classList.remove('page--loading');
       lenis.start();
-      // Тяжёлая догрузка после анимации раскрытия, чтобы не рвать её кадры
-      onRevealed();
     },
   });
   tl.to(rig, { y: () => -window.innerHeight * 0.75, duration: 1.0, ease: 'power3.in' }, 0.25);
@@ -184,6 +179,12 @@ function revealSite(lenis, onRevealed) {
   tl.to(pre, { clipPath: 'inset(0 0 100% 0)', duration: 1.0, ease: 'power4.inOut' }, 0.9);
   tl.from('[data-letter]', { yPercent: 40, opacity: 0, duration: 1.1, stagger: 0.05, ease: 'power3.out' }, 1.3);
   tl.from('[data-hero-sub]', { opacity: 0, letterSpacing: '1em', duration: 1.2, ease: 'power3.out' }, 1.45);
+  // Скролл открывается раньше, чем доиграет появление заголовка: если страницу уже прокрутили,
+  // заголовок возвращается в состояние из таймлайна истории (иначе буквы остаются поверх сцен)
+  tl.call(() => {
+    const t = story.timeline.time();
+    if (t > 0) story.timeline.time(0, true).time(t, true);
+  });
   tl.from('[data-header]', { yPercent: -100, duration: 0.8, ease: 'power3.out' }, 1.5);
 }
 
@@ -197,7 +198,6 @@ boot().catch((err) => {
   gsap.ticker.remove(tickLoader);
   setTimeout(() => {
     $('[data-preloader]')?.remove();
-    $('[data-stage]')?.classList.remove('story__stage--boot');
     document.body.classList.remove('page--loading');
     // Lenis мог остаться остановленным: возвращаем обычный скролл
     if (lenis) lenis.destroy();

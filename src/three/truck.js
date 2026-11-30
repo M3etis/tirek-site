@@ -40,12 +40,14 @@ function doorTexture() {
     drawBeam(ctx, w * 0.22, h * 0.17, w * 0.56, h * 0.66, '#ee8a2b');
     ctx.fillStyle = '#121315';
     ctx.fillRect(w / 2 - 3, h * 0.17, 6, h * 0.66);
+    // Маркировка на правой створке между швом и внутренней запорной штангой (x < 0,79 ширины),
+    // иначе штанги перекрывают цифры
     ctx.fillStyle = 'rgba(240,240,236,0.9)';
-    ctx.font = '600 30px "IBM Plex Mono", monospace';
+    ctx.font = '600 28px "IBM Plex Mono", monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('TRKU 004718 2', w - 40, 70);
-    ctx.font = '500 22px "IBM Plex Mono", monospace';
-    ctx.fillText('45G1 · MAX 32 500 KG', w - 40, 104);
+    ctx.fillText('TRKU 004718 2', w * 0.775, 70);
+    ctx.font = '500 19px "IBM Plex Mono", monospace';
+    ctx.fillText('45G1 · MAX 32 500 KG', w * 0.775, 102);
   });
 }
 
@@ -183,7 +185,8 @@ export function createTruck(envIntensity = 1) {
     innerRibs.push(boxAt(0.04, H - 0.2, 0.08, W / 2 - 0.1, deck + H / 2, z));
     innerRibs.push(boxAt(0.04, H - 0.2, 0.08, -W / 2 + 0.1, deck + H / 2, z));
   }
-  const ribs = new THREE.Mesh(merge(innerRibs), new THREE.MeshStandardMaterial({ color: 0x55585e, roughness: 0.7, metalness: 0.3 }));
+  // рёбра почти в тон стенке: внутри не «штрихкод», а мягкая гофра
+  const ribs = new THREE.Mesh(merge(innerRibs), new THREE.MeshStandardMaterial({ color: 0x3c3e43, roughness: 0.9, metalness: 0.15 }));
   container.add(ribs);
 
   // Крыша, торцевая стенка, рама
@@ -263,8 +266,12 @@ export function createTruck(envIntensity = 1) {
     const face = new THREE.PlaneGeometry(dw, dh);
     const uv = face.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 0.5 + (sx > 0 ? 0.5 : 0));
-    const faceMesh = new THREE.Mesh(face, new THREE.MeshStandardMaterial({ map: dTex, roughness: 0.5, metalness: 0.35, envMapIntensity: envIntensity }));
-    faceMesh.position.set((-sx * dw) / 2, 0, 0.002);
+    // Лицевая плоскость с отступом и polygonOffset: при покачивании на стропах не мерцает поверх корпуса
+    const faceMesh = new THREE.Mesh(
+      face,
+      new THREE.MeshStandardMaterial({ map: dTex, roughness: 0.5, metalness: 0.35, envMapIntensity: envIntensity, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    );
+    faceMesh.position.set((-sx * dw) / 2, 0, 0.012);
     // запорные штанги
     const bars = [];
     [0.18, 0.42].forEach((k) => {
@@ -364,10 +371,13 @@ export function createTruck(envIntensity = 1) {
   tractor.add(
     new THREE.Mesh(
       merge([
-        boxAt(0.06, 0.06, 0.4, 1.35, 3.1, cabZ - 1.0),
-        boxAt(0.1, 0.5, 0.2, 1.52, 2.9, cabZ - 1.2),
-        boxAt(0.06, 0.06, 0.4, -1.35, 3.1, cabZ - 1.0),
-        boxAt(0.1, 0.5, 0.2, -1.52, 2.9, cabZ - 1.2),
+        // зеркала на кронштейнах от стойки кабины, одинаковые с обеих сторон
+        boxAt(0.34, 0.05, 0.05, 1.38, 3.12, cabZ - 1.18),
+        boxAt(0.3, 0.04, 0.04, 1.37, 2.7, cabZ - 1.18),
+        boxAt(0.09, 0.52, 0.2, 1.57, 2.9, cabZ - 1.18),
+        boxAt(0.34, 0.05, 0.05, -1.38, 3.12, cabZ - 1.18),
+        boxAt(0.3, 0.04, 0.04, -1.37, 2.7, cabZ - 1.18),
+        boxAt(0.09, 0.52, 0.2, -1.57, 2.9, cabZ - 1.18),
         boxAt(0.5, 0.06, 0.4, 1.0, 0.8, cabZ - 0.2),
         boxAt(0.5, 0.06, 0.4, -1.0, 0.8, cabZ - 0.2),
       ]),

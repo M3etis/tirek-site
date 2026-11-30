@@ -7,30 +7,24 @@
   height: 100vh;
   height: 100svh;
   overflow: hidden;
+  /* clip не создаёт скролл-контейнер: фокус с клавиатуры не сдвинет сцену */
+  overflow: clip;
   background: var(--c-paper);
 }
 
-/* До раскрытия сцена под прелоадером не рисуется: тексты будущих слоёв не мелькают в исходном виде */
+/* До раскрытия сцена под прелоадером не рисуется: тексты будущих сцен не мелькают в исходном виде */
 .story__stage--boot {
   visibility: hidden;
 }
 
-.story__sky {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  background: linear-gradient(180deg, #2d4462 0%, #4f6b8e 38%, #8ea3bd 70%, #c2c9cf 86%, #d9cdbd 100%);
-}
-
-.story__skyline {
+/* Горизонт за грузовиком на ленте: силуэт Астаны уезжает влево медленнее машины */
+.story__horizon {
   position: absolute;
   left: 0;
-  right: 0;
-  bottom: 18%;
-  height: 26%;
+  width: 200%;
+  height: 22vh;
   opacity: 0;
-  color: #50627c;
-  transform-origin: 50% 100%;
+  color: #c9c6be;
 }
 
 .skyline {
@@ -39,20 +33,15 @@
 }
 
 .skyline__far {
-  fill: #7389a6;
-  opacity: 0.55;
+  fill: #d6d3cb;
 }
 
 .skyline__near {
-  fill: #54667f;
-  stroke: #54667f;
+  fill: #c4c0b7;
+  stroke: #c4c0b7;
 }
 
-.skyline__lights {
-  fill: #ffd28a;
-  opacity: 0.85;
-}
-
+.story__photo,
 .story__canvas {
   position: absolute;
   inset: 0;
@@ -230,7 +219,7 @@
   flex-direction: column;
   gap: 6px;
   font-family: var(--f-wide);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--c-text-dark-2);
@@ -287,7 +276,8 @@
 
 .blueprint__labels {
   font-family: var(--f-mono);
-  font-size: 13px;
+  /* svg ужат примерно до 0,7: 17 единиц дают ~12 px на экране */
+  font-size: 17px;
   fill: currentColor;
   opacity: 0.7;
 }
@@ -411,7 +401,7 @@
   justify-content: space-between;
   gap: 12px;
   font-family: var(--f-mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--c-text-dark-2);
 }
 
@@ -499,6 +489,17 @@
   pointer-events: auto;
 }
 
+/* Подложка под текстами поверх фото: слева абзац лежит на пёстром скайлайне */
+.build::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(12, 20, 34, 0.62) 0%, rgba(12, 20, 34, 0.34) 26%, rgba(12, 20, 34, 0) 44%),
+    linear-gradient(180deg, rgba(12, 20, 34, 0.32) 0%, rgba(12, 20, 34, 0) 40%);
+}
+
 .build__intro {
   position: absolute;
   top: calc(var(--header-h) + 8vh);
@@ -552,6 +553,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  /* тонкие белые цифры читаются и на светлом камне стилобата */
+  text-shadow: 0 1px 14px rgba(12, 20, 34, 0.5);
 }
 
 .build__counter-label {
@@ -684,6 +687,130 @@
   color: rgba(255, 255, 255, 0.78);
 }
 
+.fitout__stage-btn {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s;
+}
+
+.fitout__stage-btn:hover,
+.fitout__stage-btn:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+.fitout__stage-btn:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Точки на снимке квартиры ---------- */
+.hotspots {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hotspots__item {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.4s, visibility 0s 0.4s;
+}
+
+.hotspots__item--visible {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.4s;
+}
+
+/* у правого края подпись открывается влево */
+.hotspots__item--flip {
+  flex-direction: row-reverse;
+}
+
+/* Кликабельна только точка: область 44×44, видимый кружок нарисован псевдоэлементом */
+.hotspots__dot {
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hotspots__dot--flip {
+  margin: -22px -22px 0 0;
+}
+
+.hotspots__dot::before {
+  content: '';
+  position: absolute;
+  inset: 15px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 5px rgba(238, 138, 43, 0.55), 0 2px 10px rgba(0, 0, 0, 0.35);
+  transition: box-shadow 0.25s;
+}
+
+.hotspots__dot--open::before,
+.hotspots__dot:focus-visible::before {
+  box-shadow: 0 0 0 8px rgba(238, 138, 43, 0.8), 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.hotspots__dot:focus-visible {
+  outline: none;
+}
+
+.hotspots__label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 240px;
+  margin-top: -18px;
+  padding: 10px 12px;
+  border-radius: var(--radius-m);
+  background: rgba(22, 24, 27, 0.88);
+  color: #fff;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+}
+
+.hotspots__label--open {
+  opacity: 1;
+  transform: none;
+}
+
+.hotspots__title {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.hotspots__text {
+  font-size: 12px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.78);
+}
+
 @media (max-width: 900px) {
   .story__layer--panel {
     height: var(--panel-h, 52%);
@@ -726,6 +853,45 @@
 }
 
 @media (max-width: 560px) {
+  /* Карточка интерьера сжимается в строку под шапкой, чтобы не закрывать пол и мебель */
+  .fitout {
+    top: calc(var(--header-h) + 6px);
+    bottom: auto;
+    gap: 6px;
+    padding: 8px 14px 10px;
+  }
+
+  .fitout__eyebrow,
+  .fitout__title {
+    display: none;
+  }
+
+  .fitout__row {
+    align-items: center;
+  }
+
+  .fitout__digits {
+    font-size: 34px;
+  }
+
+  .fitout__stages {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0 12px;
+  }
+
+  .fitout__stage-btn {
+    min-height: 44px;
+  }
+
+  .build::before {
+    background:
+      linear-gradient(180deg, rgba(12, 20, 34, 0.5) 0%, rgba(12, 20, 34, 0) 30%),
+      /* снизу плотнее: счётчик дней стоит на светлом камне стилобата */
+      linear-gradient(0deg, rgba(12, 20, 34, 0.66) 0%, rgba(12, 20, 34, 0.42) 18%, rgba(12, 20, 34, 0) 36%);
+  }
+
   .build__meter {
     top: auto;
     bottom: 28px;

@@ -613,7 +613,8 @@
 }
 
 .cta__line--light {
-  color: var(--c-paper-2);
+  /* тёмный янтарь на жёлтом: контраст ~5:1 вместо 1,7:1 у белого */
+  color: #5c3b06;
 }
 
 .cta__rig {
@@ -765,10 +766,10 @@
 
   .concrete__shot {
     top: auto;
-    bottom: 26vh;
+    bottom: 24vh;
     left: auto;
     right: var(--gutter);
-    width: 44vw;
+    width: 58vw;
     transform: none;
   }
 
@@ -777,9 +778,16 @@
     min-width: 0;
   }
 
+  /* чертёж крана ниже шапки, подпись сечения сразу под ним, а не поверх таблицы */
   .steel__drawing {
+    top: calc(var(--header-h) + 16px);
     width: calc(100vw - var(--gutter) * 2);
-    height: 50%;
+    height: 42%;
+  }
+
+  .steel__drawing-cap {
+    top: calc(var(--header-h) + 24px + 42vh);
+    bottom: auto;
   }
 
   .steel__copy {
@@ -801,8 +809,9 @@
     margin-top: calc(-1 * (var(--header-h) + 4vh + 22px));
   }
 
+  /* заголовок ниже крюка с кнопкой, без наложения */
   .cta__title {
-    margin-top: -10vh;
+    margin-top: 28px;
   }
 
   .cta__meta {

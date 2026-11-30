@@ -4,14 +4,14 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { P, TOTAL, range } from './phases.js';
 import { createRenderer, sizeRenderer } from './three/core.js';
 import { createStoryScene } from './three/storyScene.js';
-import { createCityScene } from './three/cityScene.js';
-import { createInteriorScene } from './three/interiorScene.js';
+import { createStoryPhoto } from './photo/storyPhoto.js';
 import { scrambleIn, countUp } from './fx.js';
+import { easeInOut } from './three/util.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
-// Отдать поток браузеру между тяжёлыми шагами запуска (WebGL, окружение, сцены)
+// Отдать поток браузеру между тяжёлыми шагами запуска (WebGL, окружение, сцена)
 const pause = () => new Promise((r) => setTimeout(r, 0));
 
 export async function initStory({ reduced, onProgress } = {}) {
@@ -22,24 +22,25 @@ export async function initStory({ reduced, onProgress } = {}) {
   await pause();
   const story = createStoryScene(env);
   await pause();
+  const photo = createStoryPhoto($('[data-photo]'), { reduced });
 
-  // Город и интерьер нужны только с середины истории: они строятся после раскрытия (см. buildWorld),
-  // а если навигация увела туда раньше, синхронно при первом обращении.
-  let city = null;
-  let interior = null;
-  let size = null;
-  function ensureWorld() {
-    if (city) return;
-    city = createCityScene(env, renderer);
-    interior = createInteriorScene(env, renderer);
-    if (size) {
-      city.layout(size);
-      interior.layout(size);
-    }
+  // Вид на площадку в проёме торцевых дверей: кадр стройки до начала работ
+  const portalCanvas = document.createElement('canvas');
+  portalCanvas.width = 640;
+  portalCanvas.height = 680;
+  const portalTex = new THREE.CanvasTexture(portalCanvas);
+  portalTex.colorSpace = THREE.SRGBColorSpace;
+  let portalRect = null;
+  function drawPortal() {
+    if (!portalRect) return;
+    photo.portal(portalCanvas, portalRect);
+    portalTex.needsUpdate = true;
+    story.setPortal(portalTex);
   }
-
-  const portalRT = new THREE.WebGLRenderTarget(640, 680, { samples: 4 });
-  story.setPortal(portalRT.texture);
+  photo.built.then(() => {
+    drawPortal();
+    dirty = true;
+  });
 
   const letters = $$('[data-letter]');
   const slot = $('[data-slot]');
@@ -49,9 +50,7 @@ export async function initStory({ reduced, onProgress } = {}) {
   const panelLayer = $('[data-panel]');
   const track = $('[data-track]');
   const marquee = $('[data-marquee]');
-  const flash = $('[data-flash]');
-  const sky = $('[data-sky]');
-  const skyline = $('[data-skyline]');
+  const horizon = $('[data-horizon]');
   const vignette = $('[data-vignette]');
   const build = $('[data-build]');
   const fitoutLayer = $('[data-fitout]');
@@ -65,16 +64,19 @@ export async function initStory({ reduced, onProgress } = {}) {
   let dirty = true;
 
   function layout() {
-    size = sizeRenderer(renderer, stage);
+    const size = sizeRenderer(renderer, stage);
     const stageRect = stage.getBoundingClientRect();
     const r = slot.getBoundingClientRect();
     const slotRect = { x: r.left - stageRect.left, y: r.top - stageRect.top, width: r.width, height: r.height };
     const panelFrac = panelLayer.offsetHeight / stage.offsetHeight;
+    // линия горизонта стоит на верхней кромке тёмной панели, где едут колёса
+    horizon.style.bottom = `${panelLayer.offsetHeight}px`;
     story.layout({ ...size, slot: slotRect, panelFrac });
-    if (city) {
-      city.layout(size);
-      interior.layout(size);
-    }
+    photo.layout();
+    // Где проём окажется на экране в момент смены сцены: под этот прямоугольник режется кадр площадки
+    story.update(P.sceneCity - 1e-4, 0);
+    portalRect = story.portalRect(size.width, size.height);
+    drawPortal();
     dirty = true;
   }
 
@@ -116,28 +118,26 @@ export async function initStory({ reduced, onProgress } = {}) {
   tl.fromTo(drawPaths, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, stagger: 0.06, ease: 'power2.out' }, P.panelIn[0] + 0.5);
   tl.fromTo('[data-chart-bar]', { scaleY: 0 }, { scaleY: 1, duration: 0.6, stagger: 0.05, ease: 'power3.out' }, P.track[0] + 2.0);
   tl.fromTo(track, { x: 0 }, { x: () => -(track.scrollWidth - window.innerWidth), duration: P.track[1] - P.track[0] }, P.track[0]);
-  tl.fromTo(marquee, { xPercent: 0 }, { xPercent: -33.33, duration: P.panelOut[1] - P.panelIn[0] }, P.panelIn[0]);
+  if (!reduced) tl.fromTo(marquee, { xPercent: 0 }, { xPercent: -33.33, duration: P.panelOut[1] - P.panelIn[0] }, P.panelIn[0]);
+  // Силуэт города за грузовиком: появляется с панелью, едет медленнее ленты, гаснет перед облётом
+  tl.fromTo(horizon, { opacity: 0 }, { opacity: 1, duration: 0.6 }, P.panelIn[1] - 0.3);
+  tl.fromTo(horizon, { xPercent: 0 }, { xPercent: reduced ? 0 : -18, duration: P.track[1] - P.track[0] }, P.track[0]);
+  tl.fromTo(horizon, { opacity: 1 }, { opacity: 0, duration: 0.5, immediateRender: false }, P.panelOut[0]);
   tl.fromTo(panel, { yPercent: 0 }, { yPercent: 101, duration: P.panelOut[1] - P.panelOut[0], ease: 'power2.in', immediateRender: false }, P.panelOut[0]);
 
-  // Влёт в контейнер: фон темнеет внутри, белая вспышка на смене сцены
-  tl.fromTo(stage, { backgroundColor: '#e8e7e3' }, { backgroundColor: '#1d2129', duration: 0.6 }, P.dive[0] + 0.5);
-  tl.fromTo(flash, { opacity: 0 }, { opacity: 1, duration: P.sceneCity - P.flashA[0], ease: 'power2.in' }, P.flashA[0]);
-  tl.fromTo(flash, { opacity: 1 }, { opacity: 0, duration: P.flashA[1] - P.sceneCity, ease: 'power2.out', immediateRender: false }, P.sceneCity);
-  tl.fromTo([sky, skyline], { opacity: 0 }, { opacity: 1, duration: 0.01, immediateRender: false }, P.sceneCity);
+  // Влёт в контейнер: фон темнеет внутри (без движения влёта нет — сцены сменяются растворением, см. render)
+  if (!reduced) {
+    tl.fromTo(vignette, { opacity: 0 }, { opacity: 1, duration: 0.5 }, P.dive[0] + 0.2);
+    tl.fromTo(stage, { backgroundColor: '#e8e7e3' }, { backgroundColor: '#1d2129', duration: 0.6 }, P.dive[0] + 0.5);
+    tl.fromTo(vignette, { opacity: 1 }, { opacity: 0, duration: 0.3, immediateRender: false }, P.sceneCity - 0.3);
+  }
+  // Смена сцены на 13.0 без вспышки: проём показывает тот же кадр, контейнер растворяется вокруг него (см. render)
   tl.fromTo(stage, { backgroundColor: '#1d2129' }, { backgroundColor: '#8ea3bd', duration: 0.01, immediateRender: false }, P.sceneCity);
 
-  // Башня: тексты, скайлайн при наезде камеры
+  // Башня: тексты
   tl.fromTo(build, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.4 }, P.buildText[0]);
   tl.fromTo(build, { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.4, immediateRender: false }, P.zoom[0] - 0.1);
-  tl.fromTo(
-    skyline,
-    { scale: 1, yPercent: 0, filter: 'blur(0px)' },
-    { scale: 1.35, yPercent: 8, filter: 'blur(6px)', duration: P.zoom[1] - P.zoom[0], ease: 'power2.in' },
-    P.zoom[0]
-  );
-  tl.fromTo(flash, { opacity: 0 }, { opacity: 0.95, duration: P.sceneInterior - P.flashB[0], ease: 'power2.in', immediateRender: false }, P.flashB[0]);
-  tl.fromTo(flash, { opacity: 0.95 }, { opacity: 0, duration: P.flashB[1] - P.sceneInterior + 0.2, ease: 'power2.out', immediateRender: false }, P.sceneInterior);
-  tl.fromTo([sky, skyline], { opacity: 1 }, { opacity: 0, duration: 0.01, immediateRender: false }, P.sceneInterior);
+  // Вспышки B больше нет: камера влетает в раскрывающийся проём окна (storyPhoto.drawWindowEntry)
   tl.fromTo(stage, { backgroundColor: '#8ea3bd' }, { backgroundColor: '#1d2129', duration: 0.01, immediateRender: false }, P.sceneInterior);
   tl.fromTo(fitoutLayer, { autoAlpha: 0, y: 30 }, { autoAlpha: 1, y: 0, duration: 0.5, ease: 'power2.out' }, P.fitout[0] - 0.1);
   tl.fromTo(vignette, { opacity: 0 }, { opacity: 1, duration: 0.6 }, P.sceneInterior);
@@ -154,7 +154,22 @@ export async function initStory({ reduced, onProgress } = {}) {
   const fired = new Set();
 
   let lastStage = -1;
+  // Страховка: если браузер всё же прокрутил сцену (старые движки без overflow: clip), возвращаем её
+  stage.addEventListener('scroll', () => {
+    if (stage.scrollTop) stage.scrollTop = 0;
+  });
+  const trackFocusables = [...track.querySelectorAll('a, button')];
   function syncDom(p) {
+    // Тёмная панель вне кадра не должна ловить фокус
+    panelLayer.inert = p < P.panelIn[0] - 0.05 || p > P.panelOut[1];
+    // и кнопки ленты, пока их слайд за краем экрана
+    if (!panelLayer.inert) {
+      const vw = window.innerWidth;
+      trackFocusables.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        el.tabIndex = r.right > 0 && r.left < vw ? 0 : -1;
+      });
+    }
     const b = range(p, P.build);
     dayEl.textContent = String(Math.max(1, Math.round(b * 640))).padStart(3, '0');
     floorEl.textContent = String(Math.min(15, Math.floor(b * 15.99))).padStart(2, '0');
@@ -188,7 +203,7 @@ export async function initStory({ reduced, onProgress } = {}) {
     invalidateOnRefresh: true,
     onUpdate: (self) => {
       dirty = true;
-      onProgress && onProgress(tl.time(), self);
+      onProgress && onProgress(self.progress * TOTAL, self);
     },
   });
 
@@ -197,39 +212,197 @@ export async function initStory({ reduced, onProgress } = {}) {
     return trigger.start + (t / TOTAL) * (trigger.end - trigger.start);
   }
 
+  // До вспышки A кадр рисует WebGL, после неё фото-канвас. Слой, который не участвует, очищается один раз.
+  let glClear = false;
+  const BLEND = 0.3;
+  let interiorReq = null;
+  let photoClear = true;
   function render(time) {
     const p = tl.time();
     syncDom(p);
-    if (p > P.farDoors[0] - 0.2) ensureWorld();
-    if (p < P.sceneCity) {
-      // Пока торцевые двери открываются, в проёме уже видна площадка с краном
-      if (p > P.farDoors[0] - 0.2) city.portal(renderer, portalRT, P.sceneCity);
-      story.update(p, reduced ? 0 : time);
+    // Интерьер догружается, пока зритель едет по ленте
+    if (p > P.track[0] && !interiorReq) interiorReq = photo.preloadInterior().then(() => (dirty = true));
+    if (reduced && p >= P.dive[0] && p < P.sceneCity) {
+      // Без движения камера не влетает в контейнер: тягач стоит, кадр площадки проявляется под ним растворением
+      const fade = easeInOut(range(p, [P.dive[0] + 0.3, P.sceneCity - 0.4]));
+      photo.drawCity(P.sceneCity, 0);
+      photoClear = false;
+      canvas.style.opacity = String(1 - fade);
+      story.update(P.dive[0], 0, pointer);
       renderer.render(story.scene, story.camera);
-    } else if (p < P.sceneInterior) {
-      city.update(p);
-      renderer.render(city.scene, city.camera);
-    } else {
-      interior.update(p);
-      renderer.render(interior.scene, interior.camera);
+      glClear = false;
+      return;
     }
+    if (p < P.sceneCity) {
+      // Последние доли секунды перед сменой: под WebGL уже лежит кадр площадки, контейнер вокруг проёма гаснет
+      const blend = range(p, [P.sceneCity - BLEND, P.sceneCity]);
+      if (blend > 0) {
+        // подложка в той же трансформации, что и проём сейчас: внутри проёма картинки совпадают, двоения нет
+        story.update(p, reduced ? 0 : time, pointer);
+        const now = story.portalRect(stage.clientWidth, stage.clientHeight);
+        photo.drawCity(P.sceneCity, reduced ? 0 : time, { from: now, to: portalRect });
+        photoClear = false;
+      } else if (!photoClear) {
+        photo.clear();
+        photoClear = true;
+      }
+      canvas.style.opacity = blend > 0 ? String(1 - easeInOut(blend)) : '';
+      story.update(p, reduced ? 0 : time, pointer);
+      renderer.render(story.scene, story.camera);
+      glClear = false;
+      return;
+    }
+    canvas.style.opacity = '';
+    if (!glClear) {
+      renderer.clear();
+      glClear = true;
+    }
+    photoClear = false;
+    if (p < P.sceneInterior) photo.drawCity(p, reduced ? 0 : time);
+    else photo.drawInterior(p, lensPointer(p, time));
+    placeHotspots(p);
   }
 
   let visible = true;
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(section);
 
+  // Курсор для hero: цель обновляется событием, сглаживание идёт в тикере
+  // cx/cy — точные координаты для линзы в интерьере, x/y — сглаженные для поворота камеры
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0, cx: 0, cy: 0, inside: false, moved: false };
+  if (window.matchMedia('(pointer: fine)').matches) {
+    window.addEventListener('pointermove', (e) => {
+      if (!reduced) {
+        pointer.tx = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.ty = (e.clientY / window.innerHeight) * 2 - 1;
+      }
+      const r = stage.getBoundingClientRect();
+      pointer.cx = e.clientX - r.left;
+      pointer.cy = e.clientY - r.top;
+      // над карточкой этапов, шапкой и точками линзу не показываем
+      pointer.inside = !(e.target instanceof Element && e.target.closest('.fitout, .header, .hotspots__dot'));
+      pointer.moved = true;
+    });
+    document.addEventListener('pointerleave', () => {
+      pointer.inside = false;
+      pointer.moved = true;
+    });
+  }
+
+  /* ---------- Точки на снимке квартиры ---------- */
+  // Подпись открывается наведением, фокусом и тапом (класс-модификатор, а не только :hover)
+  const hotspots = [...document.querySelectorAll('[data-hotspot]')].map((el) => ({
+    el,
+    btn: el.querySelector('[data-hotspot-btn]'),
+    label: el.querySelector('[data-hotspot-label]'),
+    st: +el.dataset.hotspot,
+    x: +el.dataset.hx,
+    y: +el.dataset.hy,
+  }));
+  function setOpen(h, open) {
+    h.btn.classList.toggle('hotspots__dot--open', open);
+    h.label.classList.toggle('hotspots__label--open', open);
+    h.btn.setAttribute('aria-expanded', String(open));
+  }
+  hotspots.forEach((h) => {
+    h.btn.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && setOpen(h, true));
+    h.btn.addEventListener('pointerleave', (e) => e.pointerType === 'mouse' && !h.pinned && setOpen(h, false));
+    h.btn.addEventListener('focus', () => h.btn.matches(':focus-visible') && setOpen(h, true));
+    h.btn.addEventListener('blur', () => {
+      h.pinned = false;
+      setOpen(h, false);
+    });
+    // клик или тап закрепляет подпись, повторный снимает; подпись от наведения клик не закрывает
+    h.btn.addEventListener('click', () => {
+      const open = !h.pinned;
+      hotspots.forEach((o) => {
+        if (o === h) return;
+        o.pinned = false;
+        setOpen(o, false);
+      });
+      h.pinned = open;
+      setOpen(h, open);
+    });
+  });
+  // тап мимо точки закрывает подписи
+  document.addEventListener('pointerdown', (e) => {
+    if (e.target instanceof Element && e.target.closest('[data-hotspot-btn]')) return;
+    hotspots.forEach((h) => {
+      h.pinned = false;
+      setOpen(h, false);
+    });
+  });
+  const fitoutCard = $('.fitout');
+  function placeHotspots(p) {
+    const st = p >= P.fitout[0] - 0.1 ? photo.interiorStage(p) : -1;
+    const W = stage.clientWidth;
+    const H = stage.clientHeight;
+    const card = fitoutCard.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect();
+    hotspots.forEach((h) => {
+      let pt = h.st === st ? photo.interiorPoint(h.x, h.y) : null;
+      if (pt) {
+        // безопасная зона: под шапкой и у краёв; точку под карточкой этапов не показываем
+        pt = { x: Math.min(W - 22, Math.max(22, pt.x)), y: Math.min(H - 22, Math.max(84, pt.y)) };
+        const cx = pt.x + sr.left;
+        const cy = pt.y + sr.top;
+        if (cx > card.left - 24 && cx < card.right + 24 && cy > card.top - 24 && cy < card.bottom + 24) pt = null;
+      }
+      const vis = !!pt;
+      h.el.classList.toggle('hotspots__item--visible', vis);
+      h.btn.tabIndex = vis ? 0 : -1;
+      if (!vis) {
+        if (h.btn.classList.contains('hotspots__dot--open')) setOpen(h, false);
+        return;
+      }
+      const flip = pt.x > W - 290;
+      h.el.classList.toggle('hotspots__item--flip', flip);
+      h.btn.classList.toggle('hotspots__dot--flip', flip);
+      h.el.style.transform = flip
+        ? `translate(${(pt.x - h.el.offsetWidth).toFixed(1)}px, ${pt.y.toFixed(1)}px)`
+        : `translate(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px)`;
+    });
+  }
+
+  // Линза при первом входе в квартиру сама показывает себя в центре кадра пару секунд
+  const LENS_DEMO = 2.6;
+  let lensDemoAt = -1;
+  const canHover = window.matchMedia('(pointer: fine)').matches;
+  function lensPointer(p, time) {
+    if (canHover && !reduced && lensDemoAt < 0 && p >= P.fitout[0] + 0.05) lensDemoAt = time;
+    const demo = lensDemoAt >= 0 && time - lensDemoAt < LENS_DEMO && !pointer.inside;
+    if (!demo) return pointer;
+    const wide = stage.clientWidth > stage.clientHeight;
+    return {
+      ...pointer,
+      inside: true,
+      hint: true,
+      cx: stage.clientWidth * (wide ? 0.9 : 0.5),
+      cy: stage.clientHeight * (wide ? 0.46 : 0.84),
+    };
+  }
+
+  // Момент истории, в котором стадия интерьера стоит целиком (для кликов по этапам в карточке)
+  const STAGE_AT = [0.05, 0.36, 0.64, 0.96];
+  const stageTime = (i) => P.fitout[0] + STAGE_AT[i] * (P.fitout[1] - P.fitout[0]);
+
   let lastP = -1;
-  let lastTime = 0;
-  // До конца параллельной сборки шейдеров тикер не рисует: иначе первый кадр соберёт их синхронно
+  // до конца параллельной сборки шейдеров тикер не рисует: иначе первый кадр соберёт их синхронно
   let glReady = false;
   gsap.ticker.add((time) => {
     if (!visible || !glReady) return;
     const p = tl.time();
-    lastTime = time;
-    // В hero контейнер слегка покачивается на стропах, поэтому кадр живой;
+    // В hero контейнер покачивается на стропах и следит за курсором, поэтому кадр рисуется постоянно;
     // дальше рендерим только при изменении прокрутки.
-    const idle = !reduced && p < P.descend[1] && time < 9;
-    if (p !== lastP || dirty || idle) {
+    pointer.x += (pointer.tx - pointer.x) * 0.06;
+    pointer.y += (pointer.ty - pointer.y) * 0.06;
+    // На площадке тоже живое: облака, птицы и рябь на воде
+    const idle = !reduced && (p < P.descend[1] || (p >= P.sceneCity - 0.3 && p < P.sceneInterior));
+    // В интерьере кадр перерисовывается, когда двигается курсор (линза и взгляд по сторонам)
+    const look =
+      p >= P.sceneInterior &&
+      (pointer.moved || Math.abs(pointer.tx - pointer.x) > 0.002 || (lensDemoAt >= 0 && time - lensDemoAt < LENS_DEMO + 0.1));
+    pointer.moved = false;
+    if (p !== lastP || dirty || idle || look) {
       render(time);
       lastP = p;
       dirty = false;
@@ -237,45 +410,22 @@ export async function initStory({ reduced, onProgress } = {}) {
   });
 
   layout();
-  // Шейдеры первого кадра собираются параллельно (KHR_parallel_shader_compile), а не одной длинной задачей;
-  // раскрытие ждёт только их. Страховка 8 с, как и у прелоадера.
-  const markReady = () => {
+  // Шейдеры собираются параллельно (KHR_parallel_shader_compile), а не одной длинной задачей в первом кадре;
+  // первый кадр рисует тикер, когда сборка закончена
+  const compiled = renderer
+    .compileAsync(story.scene, story.camera)
+    .catch(() => {})
+    .then(() => {
+      glReady = true;
+      dirty = true;
+    });
+  // страховка: если сборка шейдеров не отчиталась, через 8 с рисуем как есть (как и таймаут прелоадера)
+  setTimeout(() => {
     glReady = true;
     dirty = true;
-  };
-  const ready = renderer.compileAsync(story.scene, story.camera).catch(() => {}).then(markReady);
-  setTimeout(markReady, 8000);
-
-  // Город и интерьер строятся после раскрытия, порциями, с параллельной сборкой их шейдеров
-  let world = null;
-  function buildWorld() {
-    world ||= (async () => {
-      await pause();
-      if (!city) city = createCityScene(env, renderer);
-      await pause();
-      if (!interior) interior = createInteriorScene(env, renderer);
-      if (size) {
-        city.layout(size);
-        interior.layout(size);
-      }
-      await Promise.all([
-        renderer.compileAsync(city.scene, city.camera),
-        renderer.compileAsync(interior.scene, interior.camera),
-      ]).catch(() => {});
-    })();
-    return world;
-  }
-
-  // Снимок готовой башни для «Бетона» и цифр. Рендер идёт в тот же канвас, поэтому кадр истории
-  // перерисовывается в той же задаче: браузер не успевает показать промежуточное состояние.
-  async function towerShot() {
-    await buildWorld();
-    await pause();
-    return city.snapshot(renderer, () => {
-      layout();
-      if (glReady) render(lastTime);
-    });
-  }
+  }, 8000);
+  // Раскрытие ждёт только шейдеры первого кадра: фото нужны позже (проём контейнера, стройка)
+  const ready = compiled;
 
   return {
     layout,
@@ -284,7 +434,7 @@ export async function initStory({ reduced, onProgress } = {}) {
     trigger,
     renderer,
     ready,
-    buildWorld,
-    towerShot,
+    portalInfo: () => portalRect,
+    stageTime,
   };
 }

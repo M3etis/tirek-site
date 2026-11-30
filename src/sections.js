@@ -6,30 +6,32 @@ import { countUp } from './fx.js';
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 
-// Мини-сцена не строится на загрузке: её создаёт warm() в простое после раскрытия,
-// а если до секции долистали раньше, наблюдатель за два экрана до неё.
-// Рендер только когда секция на экране и прогресс изменился.
+// Мини-сцена создаётся, когда до секции остаётся пару экранов (на загрузке страницы её нет),
+// и рендерится только когда секция на экране и прогресс изменился.
 function driveScene(create, el) {
   let scene = null;
   let visible = false;
   let p = 0;
   let last = -1;
-  const ensure = () => {
-    if (scene) return;
-    scene = create();
-    scene.layout();
-    near.disconnect();
-  };
-  const near = new IntersectionObserver(([e]) => e.isIntersecting && ensure(), { rootMargin: '200% 0px' });
-  // Наблюдение с первого пересчёта ScrollTrigger: до него у пина истории нет высоты,
-  // и секции кажутся рядом с первым экраном. Слушатель не снимается внутри рассылки,
-  // иначе gsap пропустит следующий (вторую мини-сцену).
+  const near = new IntersectionObserver(
+    ([e]) => {
+      if (!e.isIntersecting || scene) return;
+      scene = create();
+      scene.layout();
+      near.disconnect();
+    },
+    { rootMargin: '200% 0px' }
+  );
+  // наблюдение с первого пересчёта ScrollTrigger: до него у пина истории нет высоты,
+  // и секции кажутся рядом с первым экраном
+  // слушатель не снимается внутри рассылки: gsap тогда пропустит следующий (вторую мини-сцену)
   let started = false;
-  ScrollTrigger.addEventListener('refresh', () => {
+  const start = () => {
     if (started) return;
     started = true;
-    if (!scene) near.observe(el);
-  });
+    near.observe(el);
+  };
+  ScrollTrigger.addEventListener('refresh', start);
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(el);
   gsap.ticker.add(() => {
     if (!scene || !visible || p === last) return;
@@ -37,7 +39,6 @@ function driveScene(create, el) {
     last = p;
   });
   return {
-    ensure,
     set: (v) => (p = v),
     refresh: () => {
       scene?.layout();
@@ -46,10 +47,14 @@ function driveScene(create, el) {
   };
 }
 
-const pause = () => new Promise((r) => setTimeout(r, 0));
-
 export function initSections({ reduced, story }) {
   const themeEvt = (dark) => window.dispatchEvent(new CustomEvent('header-theme', { detail: { dark } }));
+
+  /* ---------- Снимок башни для «Бетона» и текстуры цифр ---------- */
+  // «Бетон» — заливка перекрытия крупным планом, «309+» — аэрофото площадок; ЖК из истории здесь не повторяется
+  const PHOTO = `${import.meta.env.BASE_URL}photo/`;
+  $('[data-tower-shot]').src = `${PHOTO}concrete-pour.webp`;
+  document.documentElement.style.setProperty('--tower-shot', `url(${PHOTO}aerial-sites.webp)`);
 
   /* ---------- Погрузчик ---------- */
   const lifting = $('[data-lifting]');
@@ -57,10 +62,18 @@ export function initSections({ reduced, story }) {
   const liftTl = gsap.timeline({ defaults: { ease: 'none' } });
   liftTl
     .to('[data-lifting-band]', { scaleY: 1, duration: 0.35, ease: 'power3.out' }, 0)
-    .from('[data-lift-line]', { yPercent: 110, opacity: 0, stagger: 0.08, duration: 0.3, ease: 'power3.out' }, 0.05)
     .from('[data-lifting-frame]', { yPercent: 18, opacity: 0, duration: 0.5 }, 0)
     .from('[data-lift-stat]', { y: 30, opacity: 0, stagger: 0.05, duration: 0.25 }, 0.55)
     .to('[data-lifting-frame]', { yPercent: -6, duration: 0.5 }, 0.5);
+  // Заголовок появляется ещё на подходе к секции, а не после пина
+  gsap.from('[data-lift-line]', {
+    yPercent: 110,
+    opacity: 0,
+    stagger: 0.08,
+    duration: 0.9,
+    ease: 'power3.out',
+    scrollTrigger: { trigger: lifting, start: 'top 80%' },
+  });
   ScrollTrigger.create({
     trigger: lifting,
     start: 'top top',
@@ -154,8 +167,15 @@ export function initSections({ reduced, story }) {
     scrub: reduced ? true : 0.6,
     animation: svTl,
     onUpdate: (self) => themeEvt(self.isActive && self.progress > 0.58),
-    onLeave: () => themeEvt(false),
+    onLeave: () => themeEvt(true),
     onLeaveBack: () => themeEvt(false),
+  });
+  // после пина тёмный «Металл» ещё уезжает вверх под шапкой: тёмная тема до его нижнего края
+  ScrollTrigger.create({
+    trigger: services,
+    start: 'bottom 34px',
+    onEnter: () => themeEvt(false),
+    onLeaveBack: () => themeEvt(true),
   });
 
   /* ---------- Финал: крюк качается за курсором ---------- */
@@ -187,19 +207,6 @@ export function initSections({ reduced, story }) {
     refresh() {
       loaderDrive.refresh();
       xrayDrive.refresh();
-    },
-    // Фоновая догрузка после раскрытия: город и интерьер истории, снимок башни
-    // для «Бетона» и цифр, затем мини-сцены. Каждый шаг отдельной задачей.
-    async warm() {
-      const shot = await story.towerShot();
-      if (shot) {
-        $('[data-tower-shot]').src = shot;
-        document.documentElement.style.setProperty('--tower-shot', `url(${shot})`);
-      }
-      await pause();
-      loaderDrive.ensure();
-      await pause();
-      xrayDrive.ensure();
     },
   };
 }

@@ -85,12 +85,32 @@ const xrayFrag = /* glsl */ `
 `;
 
 export function createXrayScene(canvas) {
-  const { renderer, size } = mini(canvas, { shadows: false, toneMapping: THREE.NoToneMapping });
+  const { renderer, env, size } = mini(canvas, { shadows: false });
   const scene = new THREE.Scene();
+  scene.environment = env;
+  scene.environmentIntensity = 0.85;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xcfcac0, 0.9));
+  const key = new THREE.DirectionalLight(0xffffff, 2.1);
+  key.position.set(-14, 26, 20);
+  scene.add(key);
   const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 200);
   const truck = createTruck();
   scene.add(truck.root);
   truck.setAssemble(1);
+
+  // Тот же тягач в материалах истории проявляется поверх чертежа во второй половине прокрутки
+  const solid = createTruck();
+  solid.setAssemble(1);
+  scene.add(solid.root);
+  const solidMats = [];
+  solid.root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    o.material.transparent = true;
+    o.material.userData.baseOpacity = o.material.opacity;
+    o.material.opacity = 0;
+    solidMats.push(o.material);
+  });
 
   const ghost = new THREE.ShaderMaterial({
     vertexShader: xrayVert,
@@ -137,11 +157,19 @@ export function createXrayScene(canvas) {
     const t = easeInOut(clamp01(p));
     truck.root.rotation.y = lerp(-0.9, -1.35, t);
     truck.setSpin(-p * 14);
+    solid.root.rotation.y = truck.root.rotation.y;
+    solid.setSpin(-p * 14);
+    const fill = easeInOut(clamp01((p - 0.5) / 0.3));
+    solidMats.forEach((m) => {
+      m.opacity = m.userData.baseOpacity * fill;
+      m.depthWrite = fill > 0.98;
+    });
+    solid.root.visible = fill > 0.001;
     const d = aspect < 0.9 ? 38 : 27;
     camera.position.set(lerp(-6, 4, t), lerp(6.5, 4.2, t), d);
     camera.lookAt(0, 1.9, 0);
-    ghost.uniforms.uAlpha.value = clamp01(p * 4);
-    lineMat.opacity = 0.32 * clamp01(p * 4);
+    ghost.uniforms.uAlpha.value = clamp01(p * 4) * (1 - fill);
+    lineMat.opacity = 0.32 * clamp01(p * 4) * (1 - fill * 0.8);
     renderer.render(scene, camera);
   }
 

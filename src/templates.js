@@ -5,8 +5,8 @@ import {
   beamBlueprint,
   craneBlueprint,
   hookBlock,
-  astanaSkyline,
   towerFrame,
+  astanaSkyline,
   beamGlyph,
 } from './svg.js';
 
@@ -149,8 +149,8 @@ export function storyTpl() {
   return `
   <section class="story" id="top" data-story aria-label="История проекта">
     <div class="story__stage story__stage--boot" data-stage>
-      <div class="story__sky" data-sky></div>
-      <div class="story__skyline" data-skyline>${astanaSkyline({ className: 'skyline' })}</div>
+      <div class="story__horizon" data-horizon aria-hidden="true">${astanaSkyline({ className: 'skyline', windows: false })}</div>
+      <canvas class="story__photo" data-photo aria-hidden="true"></canvas>
       <canvas class="story__canvas" data-canvas aria-hidden="true"></canvas>
 
       <div class="story__layer story__layer--hero" data-hero>
@@ -186,13 +186,32 @@ export function storyTpl() {
       </div>
 
       <div class="story__layer story__layer--fitout" data-fitout>
+        <div class="hotspots" data-hotspots>
+          ${f.hotspots
+            .map((list, st) =>
+              list
+                .map(
+                  (h, i) => `<div class="hotspots__item" data-hotspot="${st}" data-hx="${h.x}" data-hy="${h.y}">
+                <button class="hotspots__dot" type="button" aria-expanded="false" aria-controls="hotspot-${st}-${i}" data-hotspot-btn><span class="visually-hidden">${h.title}</span></button>
+                <span class="hotspots__label" id="hotspot-${st}-${i}" role="tooltip" data-hotspot-label><strong class="hotspots__title">${h.title}</strong><span class="hotspots__text">${h.text}</span></span>
+              </div>`
+                )
+                .join('')
+            )
+            .join('')}
+        </div>
         <aside class="fitout">
           <p class="fitout__eyebrow">${f.eyebrow}</p>
           <h2 class="fitout__title">${lines(f.title, 'fitout__title-line')}</h2>
           <div class="fitout__row">
             <p class="fitout__week"><span class="fitout__week-label">${f.weekLabel}</span><span class="fitout__digits" data-fitout-week>02</span></p>
             <ol class="fitout__stages">
-              ${f.stages.map((s, i) => `<li class="fitout__stage" data-fitout-stage="${i}">${s}</li>`).join('')}
+              ${f.stages
+                .map(
+                  (s, i) =>
+                    `<li class="fitout__stage" data-fitout-stage="${i}"><button class="fitout__stage-btn" type="button" data-fitout-goto="${i}">${s}</button></li>`
+                )
+                .join('')}
             </ol>
           </div>
           <div class="fitout__progress"><span class="fitout__progress-fill" data-fitout-progress></span></div>
@@ -301,7 +320,7 @@ export function servicesTpl() {
         <h2 class="concrete__title">${c.title.map((t) => `<span class="concrete__title-line" data-concrete-line>${t}</span>`).join('')}</h2>
         <p class="concrete__text">${c.text}</p>
         <figure class="concrete__shot">
-          <img class="concrete__img" data-tower-shot alt="Башня ЖК «Есиль Парк», визуализация" width="720" height="960" />
+          <img class="concrete__img" data-tower-shot alt="Заливка перекрытия бетоном по арматурному каркасу" width="720" height="960" />
           <figcaption class="concrete__caption">${c.caption}</figcaption>
         </figure>
         <div class="concrete__specs">${specs(c.specs, 'specs--light')}</div>

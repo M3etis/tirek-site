@@ -7,12 +7,13 @@ import { boxAt, merge, canvasTexture, drawWordmark, tireGeometry } from './util.
 export function createLoader() {
   const root = new THREE.Group();
   const M = {
-    paint: new THREE.MeshPhysicalMaterial({ color: 0xe6a21f, roughness: 0.35, metalness: 0.15, clearcoat: 0.6, clearcoatRoughness: 0.3 }),
+    // графит и оранжевый — те же цвета и та же матовость, что у тягача в истории
+    paint: new THREE.MeshStandardMaterial({ color: 0xc8611a, roughness: 0.6, metalness: 0.15, envMapIntensity: 0.6 }),
     dark: new THREE.MeshStandardMaterial({ color: 0x1c1d20, roughness: 0.6, metalness: 0.4 }),
     steel: new THREE.MeshStandardMaterial({ color: 0x55585d, roughness: 0.5, metalness: 0.7 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xe5e7ea, roughness: 0.15, metalness: 1 }),
     tire: new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.95 }),
-    rim: new THREE.MeshStandardMaterial({ color: 0xe0a020, roughness: 0.4, metalness: 0.3 }),
+    rim: new THREE.MeshStandardMaterial({ color: 0x2a2b2f, roughness: 0.5, metalness: 0.4 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x1a222b, roughness: 0.05, metalness: 0.2, clearcoat: 1, transparent: true, opacity: 0.85 }),
     light: new THREE.MeshBasicMaterial({ color: 0xfff4dd }),
   };

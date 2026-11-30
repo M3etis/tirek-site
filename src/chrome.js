@@ -1,4 +1,4 @@
-import { P } from './phases.js';
+import { P, TOTAL } from './phases.js';
 import { form as FORM } from './content.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -42,7 +42,7 @@ export function initChrome({ lenis, story }) {
   ];
   function onScroll() {
     if (story.trigger.isActive) {
-      const p = story.timeline.time();
+      const p = story.trigger.progress * TOTAL;
       storyDark = (p >= P.doors[0] + 0.3 && p < P.sceneCity) || (p >= P.sceneCity && p < P.sceneInterior);
       apply();
       setActive(p < P.track[0] - 0.4 ? 'top' : p < P.sceneCity ? 'about' : 'project');
@@ -85,6 +85,11 @@ export function initChrome({ lenis, story }) {
       history.replaceState(null, '', id === 'top' ? location.pathname : `#${id}`);
     });
   });
+
+  /* ---------- Этапы отделки в карточке интерьера: клик прокручивает к стадии ---------- */
+  document.querySelectorAll('[data-fitout-goto]').forEach((b) =>
+    b.addEventListener('click', () => lenis.scrollTo(story.scrollFor(story.stageTime(+b.dataset.fitoutGoto)), { duration: 1.4 }))
+  );
 
   /* ---------- Мобильное меню ---------- */
   function openMenu() {
