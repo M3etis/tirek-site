@@ -25,6 +25,74 @@
   --f-display: 'Fira Sans Extra Condensed', 'Arial Narrow', sans-serif;
   --f-body: 'Onest Variable', 'Onest', system-ui, sans-serif;
   --f-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Роли шрифтов:
+     Unbounded (500, 800): только знак ТІРЕК и подпись «Строительная группа» в его локапе.
+     Fira Sans Extra Condensed (800, 900): заголовки-плакаты капсом и большие цифры, узкий кегль держит слово во весь экран.
+     Onest: весь читаемый текст и заголовки-фразы; кириллица ровная на мелком кегле.
+     IBM Plex Mono (400, 500): только коды, номера и пометки к чертежам, где знаки должны стоять ровно. Словесные подписи набраны Onest. */
+
+  /* Шкала текста. Читаемые размеры в rem, чтобы уважать настройку кегля в браузере */
+  --fs-caption: 0.75rem; /* 12: подписи, коды, юридическая строка */
+  --fs-small: 0.8125rem; /* 13: подписи к цифрам, пункты меню, лейблы полей */
+  --fs-ui: 0.875rem; /* 14: кнопки, списки, характеристики */
+  --fs-text: clamp(0.875rem, 0.8rem + 0.3vw, 1rem); /* 14→16: абзацы в секциях */
+  --fs-body: 1rem; /* 16: базовый, поля формы (меньше 16 iOS увеличивает страницу при фокусе) */
+  --fs-lead: 1.375rem; /* 22: заголовок карточки, номер этажа */
+  /* Заголовки-фразы (Onest 600) */
+  --fs-h3: clamp(20px, 2vw, 30px);
+  /* 2.1vw: первая строка лида «Мы проектируем, поднимаем» помещается в колонку 30vw без переноса */
+  --fs-h2: clamp(20px, 2.1vw, 32px);
+  --fs-cta-lead: clamp(26px, 2.8vw, 44px);
+  /* Короткие заголовки капсом (Fira 800) */
+  --fs-tag: 1.125rem; /* 18 */
+  --fs-kicker: clamp(16px, 1.7vw, 26px);
+  /* «Инфраструктура» шириной около 7,1em должно влезть в карточку clamp(190px, 17vw, 260px) минус поля */
+  --fs-h4: clamp(21px, 1.95vw, 30px);
+  --fs-dialog: 2.375rem; /* 38 */
+  /* Плакаты и цифры. Значения подогнаны под композицию пин-сцен в px и vw: не сжимать и не переводить в rem */
+  --fs-display-hero: clamp(64px, 14.2vw, 232px);
+  --fs-display-2xl: clamp(80px, 12vw, 210px);
+  --fs-display-xl: clamp(64px, 11.5vw, 196px);
+  --fs-display-l: clamp(64px, 10.5vw, 188px);
+  --fs-display-m: clamp(56px, 8.4vw, 150px);
+  /* «КОНСТРУКЦИЙ» шириной около 5,85em должно влезть в колонку min(38vw, 520px): отсюда 6vw и потолок 88px */
+  --fs-display-s: clamp(48px, 6vw, 88px);
+  --fs-display-menu: clamp(44px, 12vw, 72px);
+  --fs-display-band: clamp(34px, 5.4vh, 64px);
+  --fs-num-hero: clamp(150px, 25vw, 420px);
+  --fs-num-xl: clamp(88px, 15vw, 240px);
+  --fs-num-l: clamp(64px, 8vw, 132px);
+  --fs-num-m: clamp(48px, 6vw, 104px);
+  --fs-num-s: clamp(40px, 4.4vw, 72px);
+  --fs-num-xs: clamp(26px, 2.6vw, 40px);
+  /* Знак и его локап: размер задаёт и ширину знака, поэтому в px */
+  --fs-mark: 17px;
+  --fs-mark-l: clamp(22px, 2.4vw, 34px);
+  --fs-wordmark: clamp(44px, 7vw, 92px);
+  --fs-lockup-s: clamp(10px, 1.1vw, 14px); /* подпись под знаком в прелоадере */
+  --fs-lockup: clamp(11px, 1.55vw, 25px); /* подпись под словом ТІРЕК в герое */
+
+  /* Интерлиньяж */
+  --lh-digits: 0.8; /* однострочные гигантские цифры */
+  --lh-poster: 0.84; /* многострочные плакаты капсом и крупные цифры */
+  --lh-display: 0.9; /* цифры счётчиков, заголовок формы */
+  --lh-tight: 1; /* однострочные заголовки капсом, знак */
+  --lh-heading: 1.08; /* заголовки-фразы Onest */
+  --lh-snug: 1.35; /* короткие подписи в 1–3 строки */
+  --lh-body: 1.5; /* абзацы */
+
+  /* Трекинг */
+  --ls-digits: -0.04em; /* светлые цифры Onest */
+  --ls-heading: -0.02em; /* заголовки-фразы Onest и главное число в «Цифрах» */
+  --ls-display: -0.01em; /* плакаты */
+  --ls-caps: 0.02em; /* короткие подписи капсом Fira */
+  --ls-brand: 0.3em; /* «Строительная группа» в локапе знака */
+  --ls-lockup: 0.46em; /* то же под героем; story.js анимирует к этому же значению */
+
+  /* Длина строки абзацев. 1ch у Onest около 0,66em: 32ch дают 38–42 знака */
+  --measure-narrow: 24ch;
+  --measure-text: 32ch;
+  --measure-wide: 38ch;
 
   --gutter: clamp(16px, 2.4vw, 36px);
   --header-h: 68px;
@@ -78,8 +146,8 @@ body {
   background: var(--c-paper);
   color: var(--c-ink);
   font-family: var(--f-body);
-  font-size: 16px;
-  line-height: 1.5;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: clip;
@@ -99,6 +167,20 @@ ol,
 ul,
 figure {
   margin: 0;
+}
+
+/* Заголовки делят строки поровну, абзацы не оставляют одно слово в последней строке */
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+dt,
+dd,
+li {
+  text-wrap: pretty;
 }
 
 ol,
@@ -187,7 +269,7 @@ a {
 
 .noscript {
   padding: 40px var(--gutter);
-  font-size: 18px;
+  font-size: var(--fs-tag);
 }
 
 /* ---------- Кнопки ---------- */
@@ -200,9 +282,8 @@ a {
   padding: 0 18px 0 20px;
   border: 0;
   border-radius: 999px;
-  font-size: 14px;
+  font-size: var(--fs-ui);
   font-weight: 600;
-  letter-spacing: 0.01em;
   white-space: nowrap;
   text-decoration: none;
   transition:
@@ -258,13 +339,13 @@ a {
 
 .button--small {
   min-height: 44px;
-  font-size: 13px;
+  font-size: var(--fs-small);
 }
 
 .button--wide {
   width: 100%;
   min-height: 52px;
-  font-size: 15px;
+  font-size: var(--fs-body);
 }
 
 .button:disabled {
