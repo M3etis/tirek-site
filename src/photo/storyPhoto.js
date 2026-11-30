@@ -646,7 +646,9 @@ export function createStoryPhoto(canvas, { reduced = false } = {}) {
   // pointer: { x, y } в [-1, 1] (сглаженный, для взгляда по сторонам) и { cx, cy, inside } в css px (для линзы)
   function drawInterior(p, pointer = null) {
     canvas.style.filter = '';
-    if (!rooms[0]) return;
+    // холст ещё без размера (страница открыта в скрытом окне): drawImage(comp) упал бы на canvas 0×0,
+    // кадр нарисуется после ресайза, когда layout() выставит размеры
+    if (!rooms[0] || !comp.width || !comp.height) return;
     const f = range(p, P.fitout);
     const enter = 1 - easeOut(range(p, [P.sceneInterior, P.fitout[0] + 0.4]));
     // Камера стоит в глубине комнаты: почти без увеличения, взгляд чуть следует за курсором

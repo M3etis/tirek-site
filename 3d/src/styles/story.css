@@ -497,6 +497,21 @@
   inset: 0;
   color: #fff;
   pointer-events: auto;
+  /* оранжевое кольцо на голубом небе почти не видно, белое держит 3:1 */
+  --focus-ring: #fff;
+}
+
+/* Подложка под текстами поверх 3D, как в фото-версии: без неё белый текст лежал на светлом небе и стреле крана */
+.build::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(12, 20, 34, 0.66) 0%, rgba(12, 20, 34, 0.5) max(26%, 400px), rgba(12, 20, 34, 0) max(46%, 580px)),
+    /* справа счётчик дней и этажей */
+    linear-gradient(270deg, rgba(12, 20, 34, 0.56) 0%, rgba(12, 20, 34, 0.3) max(16%, 240px), rgba(12, 20, 34, 0) max(30%, 360px)),
+    linear-gradient(180deg, rgba(12, 20, 34, 0.32) 0%, rgba(12, 20, 34, 0) 40%);
 }
 
 .build__intro {
@@ -714,6 +729,11 @@
     max-width: 62vw;
   }
 
+  /* Планшет: заголовок и счётчик стоят сверху, поэтому подложка вертикальная */
+  .build::before {
+    background: linear-gradient(180deg, rgba(12, 20, 34, 0.68) 0%, rgba(12, 20, 34, 0.55) max(32%, 300px), rgba(12, 20, 34, 0) max(46%, 420px));
+  }
+
   .build__text {
     display: none;
   }
@@ -728,6 +748,13 @@
 }
 
 @media (max-width: 560px) {
+  /* Телефон: заголовок сверху, счётчик снизу — подложка с обеих сторон */
+  .build::before {
+    background:
+      linear-gradient(180deg, rgba(12, 20, 34, 0.62) 0%, rgba(12, 20, 34, 0.5) max(32%, 290px), rgba(12, 20, 34, 0) max(44%, 370px)),
+      linear-gradient(0deg, rgba(12, 20, 34, 0.76) 0%, rgba(12, 20, 34, 0.6) max(18%, 180px), rgba(12, 20, 34, 0) max(36%, 300px));
+  }
+
   .build__meter {
     top: auto;
     bottom: 28px;

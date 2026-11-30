@@ -101,6 +101,8 @@
 .lifting__stat {
   display: flex;
   flex-direction: column-reverse;
+  /* в column-reverse flex-end — это верх: цифры в ряд по одной линии, двухстрочная подпись свисает вниз */
+  justify-content: flex-end;
   gap: 2px;
 }
 
